@@ -2,13 +2,9 @@
 
 曲阜师范大学图书馆预约程序
 
-## 2026-11-14 公告
+## 项目状态
 
-因统一身份认证增加滑块验证登录机制，该项目暂未对滑块验证做特殊优化，现已失效，作者精力有限，如有需要可自行分析登录接口解决，同时欢迎 PR
-
-## 2026-12-20 更新
-
-已接入统一身份认证的滑块验证流程，真实账号的 CAS 登录和 Bearer Token 交换已验证通过。三种预约模式、签到和签退的离线回归均通过。实际使用仍需遵守图书馆相关规定。
+此前因统一身份认证增加滑块验证导致登录失效的问题已修复。当前版本已接入滑块验证流程，CAS 登录和 Bearer Token 交换已验证通过，三种预约模式、签到和签退均通过离线回归测试。实际使用时仍需遵守图书馆相关规定。
 
 ## 项目简介
 
@@ -29,6 +25,7 @@
 ## 功能特点
 
 - **多种预约模式**：提供三种预约模式，满足不同需求
+- **滑块登录适配**：自动完成统一身份认证的滑块验证并获取图书馆授权
 - **自动签到签退**：支持自动签到和签退功能
 - **多渠道通知**：支持钉钉、Telegram、Bark、Anpush等通知方式
 - **Docker部署**：提供Docker容器化部署方案，方便快捷
@@ -37,7 +34,7 @@
 
 ### 前提条件
 
-- Python 3.12.1（Python 3.10+）
+- Python 3.10+（推荐使用 Python 3.12）
 - 运行环境：Windows 10、Ubuntu 20.04、MacOS 12.0+ 或 Docker环境
 
 ### 安装依赖
@@ -48,20 +45,38 @@ pip install -r py/requirements.txt
 
 ### 配置程序
 
-打开 `py/config.yml` 设置业务和通知选项。账号凭据填写在本地 `py/config.local.yml`（Git 已忽略），也可通过环境变量 `QFNU_USER`、`QFNU_PASS` 提供。
+打开 `py/config.yml` 设置预约日期、自习室、座位范围和通知方式。不要在受版本控制的配置文件中填写账号密码。
 
-1. `USERNAME`：图书馆账号（本地配置）
-2. `PASSWORD`：图书馆密码（本地配置）
-3. `PUSH_METHOD`：通知方式（可选值：TG、ANPUSH、BARK、DD）
-4. 对应通知方式的相关配置
+在 `py/` 目录创建本地私有配置文件 `py/config.local.yml`（该文件已被 Git 忽略）：
+
+```yaml
+USERNAME: "你的学号"
+PASSWORD: "你的密码"
+```
+
+也可以通过环境变量 `QFNU_USER`、`QFNU_PASS` 提供账号密码。配置优先级为：
+
+```text
+环境变量 > py/config.local.yml > py/config.yml
+```
+
+主要配置项：
+
+1. `DATE`：预约日期，可选 `today` 或 `tomorrow`，默认 `tomorrow`
+2. `CLASSROOMS_NAME`：目标自习室
+3. `SEAT_ID`：座位编号范围
+4. `PUSH_METHOD`：通知方式，可选值：`TG`、`ANPUSH`、`BARK`、`DD`
+5. 对应通知方式的相关配置
 
 ### 程序介绍
 
-- `py/get_seat_tomorrow_mode_1.py`：预约模式 1，预约明天的座位，仅适用于西校区图书馆的三个自习室，优选了有插座的位置。
-- `py/get_seat_tomorrow_mode_2.py`：预约模式 2，预约明天的座位，指定模式，需要预先根据 json/seat_info 中各个自习室的真实位置('name')获取座位代号('id')。
-- `py/get_seat_tomorrow_mode_3.py`：预约模式 3，预约明天的座位，默认模式，全随机预约，速度最快，成功的概率最大。
+- `py/get_seat_tomorrow_mode_1.py`：预约模式 1，仅适用于西校区图书馆的三个自习室，优选了有插座的位置。
+- `py/get_seat_tomorrow_mode_2.py`：预约模式 2，指定模式，需要预先根据 `json/seat_info` 中各个自习室的真实位置（`name`）获取座位代号（`id`）。
+- `py/get_seat_tomorrow_mode_3.py`：预约模式 3，默认模式，全随机预约。
 - `py/sign_out.py`：签退程序，签退图书馆。
 - `py/check_in.py`：签到程序，签到图书馆。该功能属于**违规操作**，请务必**谨慎使用**。
+
+三个预约脚本会根据 `DATE` 选择今天或明天，并在预约开放前自动等待。
 
 ### 运行方式
 
@@ -93,11 +108,12 @@ python py/sign_out.py
 二次开发者对原作者的程序进行了以下修改：
 
 - 分离了预约模式 1、2、3，并分别进行了部分重构。
-- 删除了预约当日的设置，只保留预约明天的设置。
+- 预约日期由 `DATE` 配置，支持 `today` 和 `tomorrow`，默认预约明天。
 - 删除了重新预约功能（原模式 5）
 - 增加了钉钉机器人通知功能，可在配置文件中配置。
 - 增加了签到功能，感谢开发者 [@nakaii-002](https://github.com/nakaii-002) 的贡献。
 - 增加了Docker部署支持，方便在不同环境中运行。
+- 增加了统一身份认证滑块验证支持，并将账号凭据与受版本控制的配置文件分离。
 
 以上被删除的功能如有需要，可以自行前往`old_py`目录下查看。
 
@@ -112,6 +128,7 @@ python py/sign_out.py
 - [@W1ndys](https://github.com/W1ndys)：二次开发者
 - [@sakurasep](https://github.com/sakurasep)：原作者
 - [@nakaii-002](https://github.com/nakaii-002)：签到功能贡献者，获取身份验证 Auth_Token 的实现，自动获取 token 的实现
+- [@a6b6c6d6](https://github.com/a6b6c6d6)：滑块验证登录适配
 
 ## 开源许可协议
 
