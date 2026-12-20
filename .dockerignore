@@ -6,6 +6,13 @@
 *.md
 !DEPLOY.md
 
+# Local credentials and authentication response dumps
+py/config.yml
+.env
+.env.*
+login_page.html
+login_probe_body.html
+
 # Docker artifacts
 *.tar
 *.tar.gz
@@ -42,3 +49,6 @@ v3.1/
 
 # Claude
 .claude/
+
+py/config.local.yml
+.qfnu-deps/

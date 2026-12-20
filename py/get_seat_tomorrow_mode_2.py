@@ -1,13 +1,12 @@
 import asyncio
 import datetime
 import logging
-import os
 import random
 import sys
 import time
 
 import requests
-import yaml
+from config_loader import load_config
 from telegram import Bot
 
 from get_bearer_token import get_bearer_token
@@ -57,33 +56,24 @@ PUSH_METHOD = ""
 # 读取YAML配置文件并设置全局变量
 def read_config_from_yaml():
     global CHANNEL_ID, TELEGRAM_BOT_TOKEN, CLASSROOMS_NAME, SEAT_ID, DATE, USERNAME, PASSWORD, GITHUB, BARK_EXTRA, BARK_URL, ANPUSH_TOKEN, ANPUSH_CHANNEL, PUSH_METHOD, DD_BOT_TOKEN, DD_BOT_SECRET
-    current_dir = os.path.dirname(
-        os.path.abspath(__file__)
-    )  # 获取当前文件所在的目录的绝对路径
-    config_file_path = os.path.join(
-        current_dir, "config.yml"
-    )  # 将文件名与目录路径拼接起来
-    with open(
-        config_file_path, "r", encoding="utf-8"
-    ) as yaml_file:  # 指定为UTF-8格式打开文件
-        config = yaml.safe_load(yaml_file)
-        CHANNEL_ID = config.get("CHANNEL_ID", "")
-        TELEGRAM_BOT_TOKEN = config.get("TELEGRAM_BOT_TOKEN", "")
-        CLASSROOMS_NAME = config.get(
-            "CLASSROOMS_NAME", []
-        )  # 将 CLASSROOMS_NAME 读取为列表
-        SEAT_ID = config.get("SEAT_ID", [])  # 将 SEAT_ID 读取为列表
-        DATE = config.get("DATE", "")
-        USERNAME = config.get("USERNAME", "")
-        PASSWORD = config.get("PASSWORD", "")
-        GITHUB = config.get("GITHUB", "")
-        BARK_URL = config.get("BARK_URL", "")
-        BARK_EXTRA = config.get("BARK_EXTRA", "")
-        ANPUSH_TOKEN = config.get("ANPUSH_TOKEN", "")
-        ANPUSH_CHANNEL = config.get("ANPUSH_CHANNEL", "")
-        DD_BOT_TOKEN = config.get("DD_BOT_TOKEN", "")
-        DD_BOT_SECRET = config.get("DD_BOT_SECRET", "")
-        PUSH_METHOD = config.get("PUSH_METHOD", "")
+    config = load_config()
+    CHANNEL_ID = config.get("CHANNEL_ID", "")
+    TELEGRAM_BOT_TOKEN = config.get("TELEGRAM_BOT_TOKEN", "")
+    CLASSROOMS_NAME = config.get(
+        "CLASSROOMS_NAME", []
+    )  # 将 CLASSROOMS_NAME 读取为列表
+    SEAT_ID = config.get("SEAT_ID", [])  # 将 SEAT_ID 读取为列表
+    DATE = config.get("DATE", "tomorrow")
+    USERNAME = config.get("USERNAME", "")
+    PASSWORD = config.get("PASSWORD", "")
+    GITHUB = config.get("GITHUB", "")
+    BARK_URL = config.get("BARK_URL", "")
+    BARK_EXTRA = config.get("BARK_EXTRA", "")
+    ANPUSH_TOKEN = config.get("ANPUSH_TOKEN", "")
+    ANPUSH_CHANNEL = config.get("ANPUSH_CHANNEL", "")
+    DD_BOT_TOKEN = config.get("DD_BOT_TOKEN", "")
+    DD_BOT_SECRET = config.get("DD_BOT_SECRET", "")
+    PUSH_METHOD = config.get("PUSH_METHOD", "")
 
 
 # 在代码的顶部定义全局变量
@@ -202,18 +192,11 @@ EXCLUDE_ID = {
 def print_variables():
     variables = {
         "CHANNEL_ID": CHANNEL_ID,
-        "TELEGRAM_BOT_TOKEN": TELEGRAM_BOT_TOKEN,
         "CLASSROOMS_NAME": CLASSROOMS_NAME,
         "SEAT_ID": SEAT_ID,
-        "USERNAME": USERNAME,
-        "PASSWORD": PASSWORD,
         "GITHUB": GITHUB,
-        "BARK_URL": BARK_URL,
         "BARK_EXTRA": BARK_EXTRA,
-        "ANPUSH_TOKEN": ANPUSH_TOKEN,
         "ANPUSH_CHANNEL": ANPUSH_CHANNEL,
-        "DD_BOT_TOKEN": DD_BOT_TOKEN,
-        "DD_BOT_SECRET": DD_BOT_SECRET,
         "PUSH_METHOD": PUSH_METHOD,
     }
     for var_name, var_value in variables.items():
@@ -341,11 +324,11 @@ def get_auth_token():
         ):
             # Token 过期或尚未获取，重新获取
             name, token = get_bearer_token(USERNAME, PASSWORD)
-            if token is None:
+            if not token:
                 logging.error("获取 token 失败，账号密码错误或者网络错误。")
                 MESSAGE += "\n获取 token 失败，账号密码错误或者网络错误。"
                 send_message()
-                sys.exit()
+                sys.exit(1)
             else:
                 logger.info(f"成功获取授权码")
                 AUTH_TOKEN = "bearer" + str(token)
@@ -355,7 +338,7 @@ def get_auth_token():
             logger.info("使用现有授权码")
     except Exception as e:
         logger.error(f"获取授权码时发生异常: {str(e)}")
-        sys.exit()
+        sys.exit(1)
 
 
 # 检查是否存在已经预约的座位

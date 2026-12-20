@@ -9,7 +9,7 @@
 
 ### 1. 配置文件设置
 
-打开 `py/config.yml` 文件，根据注释修改以下配置项：
+打开 `py/config.yml` 文件，根据注释修改以下业务配置项。账号和密码留空，使用本地私有配置。
 
 ```yaml
 # 通知渠道选择,分别代表Telegram、Bark、Anpush、钉钉
@@ -31,9 +31,12 @@ ANPUSH_CHANNEL: ""  # Anpush 推送频道
 DD_BOT_TOKEN: ""  # 钉钉机器人 Token
 DD_BOT_SECRET: ""  # 钉钉机器人密钥
 
-# 账号授权相关
-USERNAME: ""  # 图书馆账号
-PASSWORD: ""  # 图书馆密码
+# 账号授权由 py/config.local.yml 或环境变量提供
+USERNAME: ""
+PASSWORD: ""
+
+# 预约日期
+DATE: "tomorrow"
 
 # 是否是 Github Action
 GITHUB: false
@@ -47,6 +50,15 @@ SEAT_ID:
 CLASSROOMS_NAME:
   - 西校区图书馆-三层自习室
 ```
+
+在 `py/` 目录创建 `config.local.yml`：
+
+```yaml
+USERNAME: "你的学号"
+PASSWORD: "你的密码"
+```
+
+该文件会通过 Compose 只读挂载，并被 Git 和 Docker 构建上下文忽略。如果选择环境变量 `QFNU_USER`、`QFNU_PASS`，也请创建一个空的 `config.local.yml` 作为挂载源。环境变量优先于 YAML 配置。
 
 ### 2. 构建和运行
 
