@@ -4,8 +4,11 @@ services:
   qfnu-library-book:
     build: .
     volumes:
-      - ./py/config.yml:/app/config.yml
+      - ./py/config.yml:/app/config.yml:ro
+      - ./py/config.local.yml:/app/config.local.yml:ro
       - ./json:/app/json
-    restart: no
+    restart: "no"
     environment:
       - TZ=Asia/Shanghai
+      - QFNU_USER
+      - QFNU_PASS
